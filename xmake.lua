@@ -137,7 +137,12 @@ if is_plat("windows") and is_arch("x64") then
     -- MSVC x64 cannot compile libyuv's GNU-style inline assembly and silently
     -- builds scalar conversion/scaling kernels. clang-cl keeps the MSVC ABI
     -- while enabling the runtime-dispatched SSE/AVX kernels.
-    add_requireconfs("libyuv", {configs = {toolchains = "clang-cl"}})
+    -- If clang-cl is unavailable (e.g. CI without the VS LLVM component),
+    -- CROSSDESK_NO_CLANGCL=1 falls back to MSVC scalar kernels so the build
+    -- still succeeds (functional, but without SIMD-optimized libyuv paths).
+    if os.getenv("CROSSDESK_NO_CLANGCL") ~= "1" then
+        add_requireconfs("libyuv", {configs = {toolchains = "clang-cl"}})
+    end
 end
 
 add_requires("kcp 1.7")
